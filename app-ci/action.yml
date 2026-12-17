@@ -1,0 +1,69 @@
+name: Zen application checks
+description: Test a checked out Swift application and validate the development image
+inputs:
+  major:
+    description: Expected host macOS major
+    required: true
+  arch:
+    description: Expected CPU architecture
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        OS_MAJOR: ${{ inputs.major }}
+        ARCH: ${{ inputs.arch }}
+      run: |
+        set -euo pipefail
+        sw_vers
+        swift --version
+        test "$(uname -m)" = "$ARCH"
+        test "$(sw_vers -productVersion | cut -d. -f1)" = "$OS_MAJOR"
+        if [ "$OS_MAJOR" != 15 ]; then test -d "Tests/References/macos-$OS_MAJOR"; fi
+        echo "ZEN_SNAPSHOT_OUTPUT=$RUNNER_TEMP/ZenSnapshots" >> "$GITHUB_ENV"
+    - shell: bash
+      name: Verify dependencies, product policy, live helpers and delivery
+      run: |
+        set -euo pipefail
+        swift package resolve
+        git diff --exit-code -- Package.resolved
+        python3 -B Tests/verify_app.py
+        for script in Tests/Live/*.sh; do if [ -f "$script" ]; then bash -n "$script"; fi; done
+        if [ -f Tests/Live/WindowChoice.swift ]; then swiftc -typecheck -parse-as-library Tests/Live/WindowChoice.swift; fi
+        if [ -f Tests/Live/StatusItem.swift ]; then swiftc -typecheck Tests/Live/StatusItem.swift; fi
+        if [ -f Tests/Live/TestEditor.swift ]; then
+          ./Tests/Live/window-guard.sh --build-only
+          swiftc -typecheck Tests/Live/TestEditor.swift
+        fi
+        python3 -B Tests/test_release.py
+        if [ -f ci/delivery.py ]; then python3 -B Tests/test_delivery.py; fi
+    - shell: bash
+      run: swift test
+    - shell: bash
+      run: swift test -c release
+    - shell: bash
+      name: Build and check the native or universal image
+      run: |
+        set -euo pipefail
+        product=$(plutil -extract product raw ZenApp.json)
+        if [ "$product" = AltTabZen ]; then
+          ./build.sh dev
+          cd dist/dev
+          arches=(arm64 x86_64)
+        else
+          ./build.sh
+          cd dist
+          arches=("$(uname -m)")
+        fi
+        app="$product.app/Contents"
+        minimum=$(plutil -extract LSMinimumSystemVersion raw "$app/Info.plist")
+        for arch in "${arches[@]}"; do
+          exe="$app/MacOS/$product"
+          lipo "$exe" -verify_arch "$arch"
+          target=$(xcrun vtool -arch "$arch" -show-build "$exe" | awk '$1 == "minos" {print $2}')
+          test -n "$target"
+          if [ "$product" = AltTabZen ]; then test "$target" = "$minimum"; fi
+          test "$(printf '%s\n' "$minimum" "$target" | sort -V | head -n 1)" = "$target"
+        done
+        LC_ALL=C shasum -a 256 -c *.dmg.sha256

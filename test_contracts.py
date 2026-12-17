@@ -1,0 +1,49 @@
+import re
+import unittest
+from pathlib import Path
+
+
+class Contracts(unittest.TestCase):
+    def setUp(self):
+        self.workflow = Path(".github/workflows/release.yml").read_text()
+        self.prepare, rest = self.workflow.split("\n  sign:\n")
+        self.sign, self.publish = rest.split("\n  publish:\n")
+
+    def test_permissions(self):
+        self.assertNotIn("contents: write", self.prepare + self.sign)
+        self.assertIn("environment: release", self.sign)
+        self.assertNotIn("secrets.", self.prepare + self.publish)
+        self.assertEqual(self.sign.count("secrets."), 7)
+        self.assertIn("contents: write", self.publish)
+        self.assertEqual(self.workflow.count("environment: release"), 1)
+
+    def test_no_automatic_release(self):
+        for job in (self.prepare, self.publish):
+            for guard in ("workflow_dispatch", "refs/heads/main", "github.sha == inputs.expected_sha"):
+                self.assertIn(guard, job)
+        self.assertIn("inputs.operation == 'rehearse'", self.prepare)
+        self.assertIn("inputs.operation == 'publish'", self.publish)
+        self.assertIn("ci/delivery.py promotion", self.publish)
+        self.assertNotIn("ci/delivery.py publish", self.prepare + self.sign)
+
+    def test_retries(self):
+        self.assertIn("steps.upload.outputs.artifact-id", self.prepare)
+        self.assertIn("needs.prepare.outputs.artifact", self.sign)
+        self.assertIn("needs.prepare.outputs.digest", self.sign)
+        self.assertIn("steps.source.outputs.artifact", self.publish)
+        self.assertIn("steps.source.outputs.digest", self.publish)
+        self.assertIn("run-id: ${{ inputs.rehearsal }}", self.publish)
+        self.assertEqual(self.workflow.count("retention-days: 7"), 2)
+        self.assertLess(self.sign.index("before-sign"), self.sign.index("ci/sign.sh"))
+
+    def test_pins(self):
+        for f in Path(".github/workflows").glob("*.yml"):
+            for ref in re.findall(r"uses: (\S+)", f.read_text()):
+                self.assertRegex(ref, r"@[a-f0-9]{40}$")
+        ci = Path("app-ci/action.yml").read_text()
+        self.assertNotIn("secrets.", ci)
+        self.assertIn("swift test -c release", ci)
+
+
+if __name__ == "__main__":
+    unittest.main()
