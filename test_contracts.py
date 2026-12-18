@@ -36,6 +36,21 @@ class Contracts(unittest.TestCase):
         self.assertEqual(self.workflow.count("retention-days: 7"), 2)
         self.assertLess(self.sign.index("before-sign"), self.sign.index("ci/sign.sh"))
 
+    def test_native_and_universal_products(self):
+        import subprocess
+        import textwrap
+        step = Path("app-ci/action.yml").read_text().split("        product=$(plutil")[-1]
+        branch = textwrap.dedent(step[step.index("\n"):step.index('        app="')])
+        for name in ("AltTabZen", "SwitchZen", "CmdVZen", "ClipboardZen", "BarZen"):
+            script = ('set -eu\nproduct=$1\n' + branch.replace("./build.sh", "echo build").replace(
+                "cd dist", "echo dist") + 'echo "${arches[*]}"')
+            result = subprocess.check_output(["bash", "-c", script, "test", name], text=True)
+            if name in ("AltTabZen", "SwitchZen"):
+                self.assertEqual(result, "build dev\ndist/dev\narm64 x86_64\n")
+            else:
+                self.assertEqual(result, "build\ndist\n" + subprocess.getoutput("uname -m") + "\n")
+        self.assertIn('test "$target" = "$minimum"', step)
+
     def test_pins(self):
         for f in Path(".github/workflows").glob("*.yml"):
             for ref in re.findall(r"uses: (\S+)", f.read_text()):
