@@ -47,7 +47,7 @@ runs:
       run: |
         set -euo pipefail
         product=$(plutil -extract product raw ZenApp.json)
-        if [[ "$product" == AltTabZen || "$product" == SwitchZen ]]; then
+        if [[ "$product" == SwitchZen ]]; then
           ./build.sh dev
           cd dist/dev
           arches=(arm64 x86_64)
