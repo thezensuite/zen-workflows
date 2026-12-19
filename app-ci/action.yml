@@ -47,7 +47,7 @@ runs:
       run: |
         set -euo pipefail
         product=$(plutil -extract product raw ZenApp.json)
-        if [ "$product" = AltTabZen ]; then
+        if [[ "$product" == SwitchZen ]]; then
           ./build.sh dev
           cd dist/dev
           arches=(arm64 x86_64)
@@ -63,7 +63,7 @@ runs:
           lipo "$exe" -verify_arch "$arch"
           target=$(xcrun vtool -arch "$arch" -show-build "$exe" | awk '$1 == "minos" {print $2}')
           test -n "$target"
-          if [ "$product" = AltTabZen ]; then test "$target" = "$minimum"; fi
+          if [[ ${#arches[@]} == 2 ]]; then test "$target" = "$minimum"; fi
           test "$(printf '%s\n' "$minimum" "$target" | sort -V | head -n 1)" = "$target"
         done
         LC_ALL=C shasum -a 256 -c *.dmg.sha256
