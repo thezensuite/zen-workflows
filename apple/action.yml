@@ -1,0 +1,26 @@
+name: Sign with the shared Apple identity
+description: Open the enrolled identity only for the protected app or plugin signer.
+inputs:
+  envelope:
+    required: true
+    description: Encrypted organization identity
+  release-key:
+    required: true
+    description: Protected release environment key
+  directory:
+    required: false
+    default: .
+    description: Product root or checked out plugin SDK
+runs:
+  using: composite
+  steps:
+    - name: Build the Apple credential reader
+      shell: bash
+      run: swiftc "$GITHUB_ACTION_PATH/AppleEnvelope.swift" -o "$RUNNER_TEMP/open-apple"
+    - name: Sign and notarize
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        ZEN_APPLE_ENVELOPE_V1: ${{ inputs.envelope }}
+        ZEN_APPLE_RELEASE_KEY_V1: ${{ inputs.release-key }}
+      run: python3 -IB "$GITHUB_ACTION_PATH/sign.py"
