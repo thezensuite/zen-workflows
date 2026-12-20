@@ -6,6 +6,14 @@ Versioned GitHub Actions for Zen Suite. Pin both entry points to the same review
 - `.github/workflows/release.yml` runs only via a caller's manual dispatch on main. The caller provides the exact commit, previous tag, bump and operation. Rehearsal builds on a clean Mac. A second Mac verifies the archive, signs, notarizes, staples, checks Gatekeeper and signs Sparkle. Only this job uses the caller's release environment.
 - Publishing requires the successful rehearsal run ID. The Ubuntu job promotes its immutable artifact after checking the source run, signed manifest, current protected main, latest tag and draft assets. No second build is necessary. Never load artifacts from pull requests into the release jobs.
 
-Use `python3 -B test_contracts.py` and actionlint before changing the contract. Exercise each new pin through a consumer PR, then a nonpublishing rehearsal. Do not use moving branches as consumer references.
+## Signing
+
+The caller passes only the encrypted organization secret `ZEN_APPLE_ENVELOPE_V1`. The signing job reads `ZEN_APPLE_RELEASE_KEY_V1` and the product's own `SPARKLE_PRIVATE_KEY` from its protected `release` environment in separate steps. Keep both keys out of the caller's secret map.
+
+The `apple` action checks the repository name and ID, protected main, workflow and event before opening the Apple identity. Standalone signing requires an exact rehearsal SHA. Plugin signing uses the same action with `directory: sdk` and the matching product name. The application and SDK provide their own `ci/sign.sh`. Never expose Apple fields through step outputs, environment files or command arguments.
+
+When changing the action, commit it first, pin that revision in the reusable workflow and plugin callers, and preserve the pinned commit in main history. Exercise both paths with fixtures before enrollment.
+
+Use `python3 -B -m unittest discover` and actionlint before changing the contract. Exercise each new pin through a consumer PR, then a nonpublishing rehearsal. Do not use moving branches as consumer references.
 
 SPDX-License-Identifier: GPL-3.0-only

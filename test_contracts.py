@@ -13,7 +13,15 @@ class Contracts(unittest.TestCase):
         self.assertNotIn("contents: write", self.prepare + self.sign)
         self.assertIn("environment: release", self.sign)
         self.assertNotIn("secrets.", self.prepare + self.publish)
-        self.assertEqual(self.sign.count("secrets."), 7)
+        self.assertEqual(re.findall(r"secrets\.(\w+)", self.sign),
+                         ["ZEN_APPLE_ENVELOPE_V1", "ZEN_APPLE_RELEASE_KEY_V1", "SPARKLE_PRIVATE_KEY"])
+        self.assertNotIn("APPLE_P12_", self.workflow)
+        self.assertNotIn("ASC_", self.workflow)
+        self.assertNotIn("secrets: inherit", self.workflow)
+        apple, feed = self.sign.split("      - name: Sign and verify the update")
+        self.assertNotIn("SPARKLE_PRIVATE_KEY", apple)
+        self.assertNotIn("ZEN_APPLE_", feed)
+        self.assertIn("thezensuite/zen-workflows/apple@", apple)
         self.assertIn("contents: write", self.publish)
         self.assertEqual(self.workflow.count("environment: release"), 1)
 
@@ -34,7 +42,7 @@ class Contracts(unittest.TestCase):
         self.assertIn("steps.source.outputs.digest", self.publish)
         self.assertIn("run-id: ${{ inputs.rehearsal }}", self.publish)
         self.assertEqual(self.workflow.count("retention-days: 7"), 2)
-        self.assertLess(self.sign.index("before-sign"), self.sign.index("ci/sign.sh"))
+        self.assertLess(self.sign.index("before-sign"), self.sign.index("thezensuite/zen-workflows/apple@"))
 
     def test_native_and_universal_products(self):
         import subprocess
