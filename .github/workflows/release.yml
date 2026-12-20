@@ -2,14 +2,14 @@ name: Verified release
 on:
   workflow_call:
     secrets:
-      # Only ciphertext crosses the caller boundary. Both private keys belong to release.
+      # GitHub requires callers to forward the names of environment secrets too.
       ZEN_APPLE_ENVELOPE_V1:
         required: true
-      # The caller omits these. The sign job resolves them in its release environment.
+      # The sign job resolves the two keys in the protected release environment.
       ZEN_APPLE_RELEASE_KEY_V1:
-        required: false
+        required: true
       SPARKLE_PRIVATE_KEY:
-        required: false
+        required: true
     inputs:
       operation:
         type: string
