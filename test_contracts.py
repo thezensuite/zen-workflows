@@ -25,6 +25,12 @@ class Contracts(unittest.TestCase):
         self.assertIn("contents: write", self.publish)
         self.assertEqual(self.workflow.count("environment: release"), 1)
 
+    def test_require_all_three_names_from_callers(self):
+        declarations = self.workflow.split("    secrets:\n")[1].split("    inputs:\n")[0]
+        self.assertEqual(re.findall(r"^      (\w+):\n        required: true$", declarations, re.M),
+                         ["ZEN_APPLE_ENVELOPE_V1", "ZEN_APPLE_RELEASE_KEY_V1", "SPARKLE_PRIVATE_KEY"])
+        self.assertNotIn("required: false", declarations)
+
     def test_no_automatic_release(self):
         for job in (self.prepare, self.publish):
             for guard in ("workflow_dispatch", "refs/heads/main", "github.sha == inputs.expected_sha"):

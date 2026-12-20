@@ -8,7 +8,7 @@ Versioned GitHub Actions for Zen Suite. Pin both entry points to the same review
 
 ## Signing
 
-The caller passes only the encrypted organization secret `ZEN_APPLE_ENVELOPE_V1`. The signing job reads `ZEN_APPLE_RELEASE_KEY_V1` and the product's own `SPARKLE_PRIVATE_KEY` from its protected `release` environment in separate steps. Keep both keys out of the caller's secret map.
+The caller explicitly passes the encrypted organization secret `ZEN_APPLE_ENVELOPE_V1` and both environment secret names. [GitHub requires the caller to forward each secret by name](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows), including keys stored only in an environment. The signing job reads `ZEN_APPLE_RELEASE_KEY_V1` and the product's own `SPARKLE_PRIVATE_KEY` from the protected `release` environment in separate steps. Never use `secrets: inherit`.
 
 The `apple` action checks the repository name and ID, protected main, workflow and event before opening the Apple identity. Standalone signing requires an exact rehearsal SHA. Plugin signing uses the same action with `directory: sdk` and the matching product name. The application and SDK provide their own `ci/sign.sh`. Never expose Apple fields through step outputs, environment files or command arguments.
 
