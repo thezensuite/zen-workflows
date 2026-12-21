@@ -19,3 +19,18 @@ When changing the action, commit it first, pin that revision in the reusable wor
 Use `python3 -B -m unittest discover` and actionlint before changing the contract. Exercise each new pin through a consumer PR, then a nonpublishing rehearsal. Do not use moving branches as consumer references.
 
 SPDX-License-Identifier: GPL-3.0-only
+
+## Main automation and test recovery
+
+Pin the automation action by full commit in a dedicated automation.yml workflow.
+Use the protected main branch and a GitHub-hosted Ubuntu runner. The action
+uses repository metadata only. It never checks out a pull request, reads a
+signing secret or dispatches publication. Product pushes request a rehearsal
+of the exact commit. Check the resulting signing run, not just the dispatcher.
+Manual publication requires the successful rehearsal ID and current main.
+
+Recovery is limited to the first attempt of the macOS build workflow on a
+current same-repository PR or a supported main test push. Every failed job
+must be an allowed matrix test with no runner, no steps and the exact hosted
+runner acquisition annotation. Other failures require inspection. Never
+automatically retry a signing, notarization, plugin or publication job.
