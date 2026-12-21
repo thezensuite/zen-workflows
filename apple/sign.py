@@ -14,6 +14,8 @@ BOX = "ZEN_APPLE_ENVELOPE_V1"
 
 # Bind both the repository name and immutable ID. Plugin signing also checks the SDK product.
 PRODUCTS = {
+    "thezensuite/shelf-zen": ("1501987909", "ShelfZen"),
+    "thezensuite/layout-zen": ("1500855103", "LayoutZen"),
     "thezensuite/bar-zen": ("1497761757", "BarZen"),
     "thezensuite/clipboard-zen": ("1497760302", "ClipboardZen"),
     "thezensuite/switch-zen": ("1497762547", "SwitchZen"),
@@ -55,11 +57,11 @@ def authorize(env):
 
     workflow = env.get("GITHUB_WORKFLOW_REF")
     event = env.get("GITHUB_EVENT_NAME")
-    if (workflow == f"{repo}/.github/workflows/build.yml@refs/heads/main" and
+    if (product != "LayoutZen" and workflow == f"{repo}/.github/workflows/build.yml@refs/heads/main" and
             event == "workflow_dispatch" and env.get("ZEN_OPERATION") == "rehearse" and
             env.get("ZEN_EXPECTED_SHA") == sha):
         return ["ci/sign.sh"]
-    if (workflow == f"{repo}/.github/workflows/plugin.yml@refs/heads/main" and
+    if (product != "ShelfZen" and workflow == f"{repo}/.github/workflows/plugin.yml@refs/heads/main" and
             event in ("workflow_run", "workflow_dispatch") and env.get("ZEN_PRODUCT") == product):
         return ["ci/sign.sh", "plugin"]
     raise ValueError("Untrusted signing workflow")

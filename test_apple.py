@@ -26,14 +26,22 @@ class AppleSigning(unittest.TestCase):
         for repo, (identifier, product) in sign.PRODUCTS.items():
             env = dict(self.env, GITHUB_REPOSITORY=repo, GITHUB_REPOSITORY_ID=identifier,
                        GITHUB_WORKFLOW_REF=f"{repo}/.github/workflows/build.yml@refs/heads/main")
-            self.assertEqual(sign.authorize(env), ["ci/sign.sh"])
+            if product == "LayoutZen":
+                with self.assertRaises(ValueError):
+                    sign.authorize(env)
+            else:
+                self.assertEqual(sign.authorize(env), ["ci/sign.sh"])
             env.update(GITHUB_WORKFLOW_REF=f"{repo}/.github/workflows/plugin.yml@refs/heads/main",
                        ZEN_PRODUCT=product)
             for key in ("ZEN_OPERATION", "ZEN_EXPECTED_SHA"):
                 del env[key]
             for event in ("workflow_dispatch", "workflow_run"):
                 env["GITHUB_EVENT_NAME"] = event
-                self.assertEqual(sign.authorize(env), ["ci/sign.sh", "plugin"])
+                if product == "ShelfZen":
+                    with self.assertRaises(ValueError):
+                        sign.authorize(env)
+                else:
+                    self.assertEqual(sign.authorize(env), ["ci/sign.sh", "plugin"])
             for key in ("ZEN_PRODUCT", "GITHUB_WORKFLOW_REF", "GITHUB_EVENT_NAME", "GITHUB_REPOSITORY_ID"):
                 with self.subTest(key=key), self.assertRaises(ValueError):
                     sign.authorize({**env, key: "wrong"})
