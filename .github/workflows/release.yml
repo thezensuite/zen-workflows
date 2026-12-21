@@ -120,7 +120,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 -B ci/delivery.py before-sign
       - name: Sign, notarize, staple and check Gatekeeper
-        uses: thezensuite/zen-workflows/apple@5535746333f03e654aa33447d6c0096f1e2f9a6b
+        uses: thezensuite/zen-workflows/apple@f1c45fcf02d84ea37a4c553cca1e77dc573654b2
         with:
           envelope: ${{ secrets.ZEN_APPLE_ENVELOPE_V1 }}
           release-key: ${{ secrets.ZEN_APPLE_RELEASE_KEY_V1 }}
