@@ -1,0 +1,13 @@
+name: Protected delivery and CI recovery
+description: Dispatch a nonpublishing rehearsal or recover an unassigned test runner
+inputs:
+  token:
+    required: true
+    description: Short-lived Actions token for this repository
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: python3 -IB "$GITHUB_ACTION_PATH/control.py"
