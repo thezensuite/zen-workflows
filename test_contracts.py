@@ -50,19 +50,19 @@ class Contracts(unittest.TestCase):
         self.assertEqual(self.workflow.count("retention-days: 7"), 2)
         self.assertLess(self.sign.index("before-sign"), self.sign.index("thezensuite/zen-workflows/apple@"))
 
-    def test_native_and_universal_products(self):
+    def test_universal_products(self):
         import subprocess
         import textwrap
         step = Path("app-ci/action.yml").read_text().split("        product=$(plutil")[-1]
         branch = textwrap.dedent(step[step.index("\n"):step.index('        app="')])
-        for name in ("SwitchZen", "CmdVZen", "ClipboardZen", "BarZen"):
+        for name in ("SwitchZen", "LayoutZen", "ShelfZen", "ClipboardZen", "BarZen"):
             script = ('set -eu\nproduct=$1\n' + branch.replace("./build.sh", "echo build").replace(
                 "cd dist", "echo dist") + 'echo "${arches[*]}"')
             result = subprocess.check_output(["bash", "-c", script, "test", name], text=True)
             if name == "SwitchZen":
                 self.assertEqual(result, "build dev\ndist/dev\narm64 x86_64\n")
             else:
-                self.assertEqual(result, "build\ndist\n" + subprocess.getoutput("uname -m") + "\n")
+                self.assertEqual(result, "build\ndist\narm64 x86_64\n")
         self.assertIn('test "$target" = "$minimum"', step)
 
     def test_pins(self):
