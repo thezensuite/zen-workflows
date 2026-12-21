@@ -71,7 +71,7 @@ def rehearse(slug, event, sha):
 
 
 def eligible(slug, job, annotations):
-    runners = {**RUNNERS, **INTEL} if slug == "switch-zen" else RUNNERS
+    runners = {**RUNNERS, **INTEL} if slug in APPS or slug == "zen-suite" else RUNNERS
     label = job["labels"][0] if len(job["labels"]) == 1 else ""
     prefix = "verify" if slug == "switch-zen" else "test"
     failures = [a["message"] for a in annotations if a["annotation_level"] == "failure"]

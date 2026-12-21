@@ -43,19 +43,18 @@ runs:
     - shell: bash
       run: swift test -c release
     - shell: bash
-      name: Build and check the native or universal image
+      name: Build and check the universal image
       run: |
         set -euo pipefail
         product=$(plutil -extract product raw ZenApp.json)
         if [[ "$product" == SwitchZen ]]; then
           ./build.sh dev
           cd dist/dev
-          arches=(arm64 x86_64)
         else
           ./build.sh
           cd dist
-          arches=("$(uname -m)")
         fi
+        arches=(arm64 x86_64)
         app="$product.app/Contents"
         minimum=$(plutil -extract LSMinimumSystemVersion raw "$app/Info.plist")
         for arch in "${arches[@]}"; do
@@ -63,7 +62,7 @@ runs:
           lipo "$exe" -verify_arch "$arch"
           target=$(xcrun vtool -arch "$arch" -show-build "$exe" | awk '$1 == "minos" {print $2}')
           test -n "$target"
-          if [[ ${#arches[@]} == 2 ]]; then test "$target" = "$minimum"; fi
+          test "$target" = "$minimum"
           test "$(printf '%s\n' "$minimum" "$target" | sort -V | head -n 1)" = "$target"
         done
         LC_ALL=C shasum -a 256 -c *.dmg.sha256

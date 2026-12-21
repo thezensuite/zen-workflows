@@ -18,6 +18,12 @@ class Control(unittest.TestCase):
                         runner_id=0, runner_name="", conclusion="cancelled")
         self.notice = dict(annotation_level="failure", message=c.UNASSIGNED)
 
+    def test_intel_recovery_only_for_enabled_products(self):
+        job = dict(self.job, name="test (macos-26-intel, 26)", labels=["macos-26-intel"])
+        for slug in ("bar-zen", "clipboard-zen", "layout-zen", "shelf-zen", "zen-suite"):
+            self.assertTrue(c.eligible(slug, job, [self.notice]))
+        self.assertFalse(c.eligible("zen-template", job, [self.notice]))
+
     def test_one_retry_for_lost_runner(self):
         self.api.side_effect = [self.pr, dict(jobs=[self.job], total_count=1), [self.notice], self.run_info, {}]
         c.recover("bar-zen", self.run_info)
