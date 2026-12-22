@@ -61,7 +61,7 @@ def authorize(env):
             event == "workflow_dispatch" and env.get("ZEN_OPERATION") == "rehearse" and
             env.get("ZEN_EXPECTED_SHA") == sha):
         return ["ci/sign.sh"]
-    if (product != "ShelfZen" and workflow == f"{repo}/.github/workflows/plugin.yml@refs/heads/main" and
+    if (workflow == f"{repo}/.github/workflows/plugin.yml@refs/heads/main" and
             event in ("workflow_run", "workflow_dispatch") and env.get("ZEN_PRODUCT") == product):
         return ["ci/sign.sh", "plugin"]
     raise ValueError("Untrusted signing workflow")
