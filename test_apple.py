@@ -37,11 +37,10 @@ class AppleSigning(unittest.TestCase):
                 del env[key]
             for event in ("workflow_dispatch", "workflow_run"):
                 env["GITHUB_EVENT_NAME"] = event
-                if product == "ShelfZen":
-                    with self.assertRaises(ValueError):
-                        sign.authorize(env)
-                else:
-                    self.assertEqual(sign.authorize(env), ["ci/sign.sh", "plugin"])
+                self.assertEqual(sign.authorize(env), ["ci/sign.sh", "plugin"])
+            for key in ("GITHUB_REF", "GITHUB_REF_PROTECTED", "RUNNER_ENVIRONMENT"):
+                with self.subTest(product=product, key=key), self.assertRaises(ValueError):
+                    sign.authorize({**env, key: "wrong"})
             for key in ("ZEN_PRODUCT", "GITHUB_WORKFLOW_REF", "GITHUB_EVENT_NAME", "GITHUB_REPOSITORY_ID"):
                 with self.subTest(key=key), self.assertRaises(ValueError):
                     sign.authorize({**env, key: "wrong"})

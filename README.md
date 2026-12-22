@@ -12,7 +12,7 @@ The caller explicitly passes the encrypted organization secret `ZEN_APPLE_ENVELO
 
 The `apple` action checks the repository name and ID, protected main, workflow and event before opening the Apple identity. Standalone signing requires an exact rehearsal SHA. Plugin signing uses the same action with `directory: sdk` and the matching product name. The application and SDK provide their own `ci/sign.sh`. Never expose Apple fields through step outputs, environment files or command arguments.
 
-ShelfZen uses only standalone signing. LayoutZen uses this action only for its plugin. The three original utilities use both entry points. Add the numeric repository ID and test only the intended entry points before enrolling another product.
+LayoutZen uses this action only for its plugin. SwitchZen, ClipboardZen, BarZen and ShelfZen use both entry points. Add the numeric repository ID and test only the intended entry points before enrolling another product.
 
 When changing the action, commit it first, pin that revision in the reusable workflow and plugin callers, and preserve the pinned commit in main history. Exercise both paths with fixtures before enrollment.
 
